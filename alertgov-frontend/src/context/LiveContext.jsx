@@ -51,6 +51,8 @@ export function LiveProvider({ children }) {
   }, []);
 
   useEffect(() => {
+    const norm = (s) => (s || '').toString().toLowerCase().replace(/[^a-z0-9]/g, '');
+
     // Polling for incidents, analytics, notifications, approvals, weather
     const fetchLiveData = async () => {
       try {
@@ -58,17 +60,106 @@ export function LiveProvider({ children }) {
         
         // 1. Fetch Incidents
         const data = await IncidentService.getAllIncidents();
-        let filtered = data;
-        if (user.role === 'district' && user.district) filtered = data.filter(inc => inc.district === user.district);
-        if (user.role === 'taluk' && user.taluk) filtered = data.filter(inc => inc.taluk === user.taluk && inc.district === user.district);
-        if (user.role === 'village' && user.village) filtered = data.filter(inc => (inc.village === user.village && inc.taluk === user.taluk) || inc.reportedBy === user.id);
+        const rawList = Array.isArray(data) ? data : [];
+        
+        const filtered = rawList.filter(inc => {
+          if (user.role === 'state') return true;
+
+          const userDist = norm(user.district);
+          const incDist = norm(inc.district);
+          const userTaluk = norm(user.taluk);
+          const incTaluk = norm(inc.taluk);
+          const userVill = norm(user.village);
+          const incVill = norm(inc.village);
+          const incReporter = norm(inc.reportedBy);
+
+          // State level or Tamil Nadu matches all
+          if (userDist === 'tamilnadu' || !userDist) return true;
+
+          // District & Collector level
+          if (user.role === 'district' || user.role === 'collector') {
+            return !incDist || incDist === 'unknown' || incDist === userDist;
+          }
+
+          // Taluk level
+          if (user.role === 'taluk') {
+            const distMatch = !incDist || incDist === 'unknown' || incDist === userDist;
+            if (!distMatch) return false;
+
+            // Direct taluk match
+            if (incTaluk && incTaluk !== 'unknown' && (incTaluk === userTaluk || incTaluk.includes(userTaluk) || userTaluk.includes(incTaluk))) {
+              return true;
+            }
+
+            // Reporter is a village officer in this taluk (e.g. VEO-COIMBATORESOUTH-1)
+            if (incReporter && userTaluk && (incReporter.includes(userTaluk) || userTaluk.includes(incReporter.replace(/^veo/, '')))) {
+              return true;
+            }
+
+            // Unassigned / Unknown taluk in the same district
+            if (!incTaluk || incTaluk === 'unknown' || incTaluk === '') {
+              return true;
+            }
+
+            return false;
+          }
+
+          // Village level
+          if (user.role === 'village') {
+            if (inc.reportedBy && inc.reportedBy === user.id) return true;
+            const talukMatch = !incTaluk || incTaluk === 'unknown' || incTaluk === userTaluk;
+            const villMatch = !incVill || incVill === 'unknown' || incVill === userVill;
+            return talukMatch && (villMatch || incReporter === norm(user.id));
+          }
+
+          return true;
+        });
+
         setIncidents(prev => {
           return filtered.map(newInc => {
-            const existingInc = prev.find(i => i.id === newInc.id);
-            if (existingInc && existingInc.resources) {
-              return { ...newInc, resources: existingInc.resources };
+            let severity = newInc.severity;
+            if (!severity || severity === 'null' || severity === 'Unknown') {
+              if (newInc.aiSummary) {
+                const m = newInc.aiSummary.match(/Severity:\s*([A-Za-z\s]+)/i);
+                if (m) severity = m[1].trim();
+              }
             }
-            return newInc;
+            if (!severity || severity === 'null') severity = 'High';
+
+            let title = newInc.title;
+            if (!title || title.trim() === 'at' || title.trim() === 'at Unknown' || title.trim() === ' at ' || title.trim() === '') {
+              const cat = newInc.category || 'Emergency Incident';
+              const loc = (newInc.village && newInc.village !== 'Unknown') 
+                ? newInc.village 
+                : ((newInc.taluk && newInc.taluk !== 'Unknown') ? newInc.taluk : (newInc.district || user?.taluk || 'Coimbatore South'));
+              title = `${cat} at ${loc}`;
+            }
+
+            let description = newInc.description;
+            if (!description || description.trim() === '' || description === 'null') {
+              description = `${newInc.category || 'Emergency incident'} reported in ${newInc.village || newInc.taluk || newInc.district || 'the area'}. Verification and dispatch in progress.`;
+            }
+
+            let location = newInc.location;
+            if (!location || !location.lat) {
+              location = {
+                lat: 10.9980,
+                lng: 76.9620,
+                address: `${newInc.village && newInc.village !== 'Unknown' ? newInc.village + ', ' : ''}${newInc.taluk && newInc.taluk !== 'Unknown' ? newInc.taluk : (user?.taluk || 'Coimbatore South')}, ${newInc.district || 'Coimbatore'}`
+              };
+            }
+
+            const existingInc = prev.find(i => i.id === newInc.id);
+            return {
+              ...newInc,
+              severity,
+              title,
+              description,
+              location,
+              taluk: newInc.taluk && newInc.taluk !== 'Unknown' ? newInc.taluk : (user?.taluk || 'Coimbatore South'),
+              village: newInc.village && newInc.village !== 'Unknown' ? newInc.village : 'Local Area',
+              resources: existingInc?.resources || newInc.resources || []
+            };
           });
         });
         
@@ -131,6 +222,8 @@ export function LiveProvider({ children }) {
     fetchLiveData();
     
     window.__triggerLiveRefresh = fetchLiveData;
+    const interval = setInterval(fetchLiveData, 4000);
+    return () => clearInterval(interval);
 
   }, [user]);
 

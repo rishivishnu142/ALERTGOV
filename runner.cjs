@@ -74,9 +74,8 @@ async function main() {
   startService('alertgov-ai', PYTHON, ['-m', 'uvicorn', 'main:app', '--host', '0.0.0.0', '--port', '8000'], path.join(ROOT, 'alertgov-ai'));
 
   // 2. Discovery Server
-  const discoveryJar = `"${path.join(ROOT, 'alertgov-backend', 'discovery-server', 'target', 'discovery-server-1.0.0-SNAPSHOT.jar')}"`;
   startService('discovery-server', JAVA, [
-    '-Xms64m', '-Xmx256m', '-jar', discoveryJar
+    '-Xms64m', '-Xmx256m', '-jar', 'target/discovery-server-1.0.0-SNAPSHOT.jar'
   ], path.join(ROOT, 'alertgov-backend', 'discovery-server'));
 
   await waitForPort(8761, 'Eureka Discovery Server', 25);
@@ -94,16 +93,18 @@ async function main() {
   ];
 
   for (const svc of services) {
-    const jarPath = `"${path.join(ROOT, 'alertgov-backend', svc.name, 'target', `${svc.name}-1.0.0-SNAPSHOT.jar`)}"`;
     startService(svc.name, JAVA, [
-      '-Xms96m', '-Xmx320m', '-jar', jarPath
+      '-Xms96m', '-Xmx320m',
+      '-Dspring.datasource.hikari.maximum-pool-size=3',
+      '-Dspring.datasource.hikari.minimum-idle=1',
+      '-jar', `target/${svc.name}-1.0.0-SNAPSHOT.jar`
     ], path.join(ROOT, 'alertgov-backend', svc.name));
+    await wait(2000);
   }
 
   // 4. API Gateway
-  const gatewayJar = `"${path.join(ROOT, 'alertgov-backend', 'api-gateway', 'target', 'api-gateway-1.0.0-SNAPSHOT.jar')}"`;
   startService('api-gateway', JAVA, [
-    '-Xms64m', '-Xmx256m', '-jar', gatewayJar
+    '-Xms64m', '-Xmx256m', '-jar', 'target/api-gateway-1.0.0-SNAPSHOT.jar'
   ], path.join(ROOT, 'alertgov-backend', 'api-gateway'));
 
   // 5. Frontend

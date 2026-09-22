@@ -308,17 +308,21 @@ export default function CreateIncident() {
             });
         }
 
+        const locationName = form.location || form.address || user?.village || 'Field Area';
+        const incidentCategory = form.category || 'Disaster';
+        const incidentTitle = `${incidentCategory} at ${locationName}`;
+
         const incidentData = {
-          title: form.category + ' at ' + form.location,
-          category: form.category,
-          severity: form.severity,
+          title: incidentTitle,
+          category: incidentCategory,
+          severity: form.severity || 'High',
           status: 'Waiting for Taluk',
           level: 'taluk',
           district: user?.district || 'Coimbatore',
-          taluk: user?.taluk || 'Unknown',
-          village: user?.village || 'Unknown',
-          description: form.description,
-          reportedBy: user?.id || 'VEO-1',
+          taluk: user?.taluk && user.taluk !== 'Unknown' ? user.taluk : 'Coimbatore South',
+          village: user?.village && user.village !== 'Unknown' ? user.village : (form.location || 'Local Area'),
+          description: form.description || `${incidentCategory} emergency reported at ${locationName}. Verification required.`,
+          reportedBy: user?.id || 'VEO-COIMBATORESOUTH-1',
           date: new Date().toISOString(),
           photoBase64: photoBase64
         };

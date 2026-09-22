@@ -23,22 +23,21 @@ Start-Process -FilePath $aiPython -ArgumentList @("-m", "uvicorn", "main:app", "
 
 # 2. Start Eureka Discovery Server (Port 8761)
 Write-Host "[2/4] Starting Eureka Discovery Server (Port 8761)..." -ForegroundColor Yellow
-$discoveryJar = "$BACKEND_DIR\discovery-server\target\discovery-server-1.0.0-SNAPSHOT.jar"
-Start-Process -FilePath $JAVA_PATH -ArgumentList @("-Xms64m", "-Xmx256m", "-jar", $discoveryJar) -WorkingDirectory "$BACKEND_DIR\discovery-server" -RedirectStandardOutput "$LOGS_DIR\discovery-server.log" -RedirectStandardError "$LOGS_DIR\discovery-server-err.log" -WindowStyle Hidden
+Start-Process -FilePath $JAVA_PATH -ArgumentList @("-Xms64m", "-Xmx256m", "-jar", "target\discovery-server-1.0.0-SNAPSHOT.jar") -WorkingDirectory "$BACKEND_DIR\discovery-server" -RedirectStandardOutput "$LOGS_DIR\discovery-server.log" -RedirectStandardError "$LOGS_DIR\discovery-server-err.log" -WindowStyle Hidden
 
-Write-Host "Waiting 10 seconds for Eureka Discovery Server to start..." -ForegroundColor Gray
-Start-Sleep -Seconds 10
+Write-Host "Waiting 12 seconds for Eureka Discovery Server to start..." -ForegroundColor Gray
+Start-Sleep -Seconds 12
 
 # 3. Start Spring Boot Microservices
 $services = @(
-    @{ Name = "auth-service"; Port = 8082; Jar = "$BACKEND_DIR\auth-service\target\auth-service-1.0.0-SNAPSHOT.jar"; Dir = "$BACKEND_DIR\auth-service" },
-    @{ Name = "user-service"; Port = 8083; Jar = "$BACKEND_DIR\user-service\target\user-service-1.0.0-SNAPSHOT.jar"; Dir = "$BACKEND_DIR\user-service" },
-    @{ Name = "incident-service"; Port = 8084; Jar = "$BACKEND_DIR\incident-service\target\incident-service-1.0.0-SNAPSHOT.jar"; Dir = "$BACKEND_DIR\incident-service" },
-    @{ Name = "alert-service"; Port = 8085; Jar = "$BACKEND_DIR\alert-service\target\alert-service-1.0.0-SNAPSHOT.jar"; Dir = "$BACKEND_DIR\alert-service" },
-    @{ Name = "approval-service"; Port = 8086; Jar = "$BACKEND_DIR\approval-service\target\approval-service-1.0.0-SNAPSHOT.jar"; Dir = "$BACKEND_DIR\approval-service" },
-    @{ Name = "notification-service"; Port = 8087; Jar = "$BACKEND_DIR\notification-service\target\notification-service-1.0.0-SNAPSHOT.jar"; Dir = "$BACKEND_DIR\notification-service" },
-    @{ Name = "analytics-service"; Port = 8088; Jar = "$BACKEND_DIR\analytics-service\target\analytics-service-1.0.0-SNAPSHOT.jar"; Dir = "$BACKEND_DIR\analytics-service" },
-    @{ Name = "ai-service"; Port = 8089; Jar = "$BACKEND_DIR\ai-service\target\ai-service-1.0.0-SNAPSHOT.jar"; Dir = "$BACKEND_DIR\ai-service" }
+    @{ Name = "auth-service"; Port = 8082; Jar = "target\auth-service-1.0.0-SNAPSHOT.jar"; Dir = "$BACKEND_DIR\auth-service" },
+    @{ Name = "user-service"; Port = 8083; Jar = "target\user-service-1.0.0-SNAPSHOT.jar"; Dir = "$BACKEND_DIR\user-service" },
+    @{ Name = "incident-service"; Port = 8084; Jar = "target\incident-service-1.0.0-SNAPSHOT.jar"; Dir = "$BACKEND_DIR\incident-service" },
+    @{ Name = "alert-service"; Port = 8085; Jar = "target\alert-service-1.0.0-SNAPSHOT.jar"; Dir = "$BACKEND_DIR\alert-service" },
+    @{ Name = "approval-service"; Port = 8086; Jar = "target\approval-service-1.0.0-SNAPSHOT.jar"; Dir = "$BACKEND_DIR\approval-service" },
+    @{ Name = "notification-service"; Port = 8087; Jar = "target\notification-service-1.0.0-SNAPSHOT.jar"; Dir = "$BACKEND_DIR\notification-service" },
+    @{ Name = "analytics-service"; Port = 8088; Jar = "target\analytics-service-1.0.0-SNAPSHOT.jar"; Dir = "$BACKEND_DIR\analytics-service" },
+    @{ Name = "ai-service"; Port = 8089; Jar = "target\ai-service-1.0.0-SNAPSHOT.jar"; Dir = "$BACKEND_DIR\ai-service" }
 )
 
 Write-Host "[3/4] Starting Spring Boot Microservices..." -ForegroundColor Yellow
@@ -52,8 +51,7 @@ Start-Sleep -Seconds 8
 
 # Start API Gateway (Port 8081)
 Write-Host "  -> Launching api-gateway (Port 8081)..." -ForegroundColor Gray
-$gatewayJar = "$BACKEND_DIR\api-gateway\target\api-gateway-1.0.0-SNAPSHOT.jar"
-Start-Process -FilePath $JAVA_PATH -ArgumentList @("-Xms64m", "-Xmx256m", "-jar", $gatewayJar) -WorkingDirectory "$BACKEND_DIR\api-gateway" -RedirectStandardOutput "$LOGS_DIR\api-gateway.log" -RedirectStandardError "$LOGS_DIR\api-gateway-err.log" -WindowStyle Hidden
+Start-Process -FilePath $JAVA_PATH -ArgumentList @("-Xms64m", "-Xmx256m", "-jar", "target\api-gateway-1.0.0-SNAPSHOT.jar") -WorkingDirectory "$BACKEND_DIR\api-gateway" -RedirectStandardOutput "$LOGS_DIR\api-gateway.log" -RedirectStandardError "$LOGS_DIR\api-gateway-err.log" -WindowStyle Hidden
 
 # 4. Start Frontend (Port 5173)
 Write-Host "[4/4] Starting Frontend Vite Dev Server (Port 5173)..." -ForegroundColor Yellow
