@@ -212,7 +212,7 @@ ALERT 4.0 GOVERNMENT/
 | :--- | :--- |
 | **Farah Hamna M** | System Architecture, Security RBAC & IEEE Documentation |
 | **Rishikesh V** | Full-Stack Microservices, Spring Cloud Gateway & Dual DB Integration |
-| **Shruthin K** | AI Prompt Engineering, Meteorological Feeds & GIS Visualizations |
+| **Shrutin K** | AI Prompt Engineering, Meteorological Feeds & GIS Visualizations |
 
 ---
 
